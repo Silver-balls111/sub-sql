@@ -93,7 +93,6 @@ auto readTableLeaf(const auto page_start, bool first_page) {
             // clang-format on
         }
 
-        // std::vector<std::variant<int, std::uint64_t, std::string>> row;
         for (const auto &[type, size] : column_type) {
             // clang-format off
             switch(type){
@@ -163,11 +162,19 @@ int main(int argc, char *argv[]) {
                       << std::endl;
 
         std::cout << "number of tables: " << MetaData::cell_count << std::endl;
-    } else if (command == ".tableinfo") {
+    } else if (command == ".tables") {
         auto data = readTable(1);
+        std::vector<std::string> table_names;
         for (const auto &row : data) {
-            std::cout << std::get<std::string>(row[2]) << '\t';
+            table_names.push_back(std::get<std::string>(row[2]));
         }
+        std::sort(table_names.begin(), table_names.end());
+        for (const auto &table : table_names) {
+            if (table == "sqlite_sequence")
+                continue;
+            std::cout << table << '\t';
+        }
+        std::cout << std::endl;
     }
     return 0;
 }

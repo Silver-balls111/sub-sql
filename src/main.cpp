@@ -31,7 +31,20 @@ int main(int argc, char *argv[]) {
     unsigned short page_size = (static_cast<unsigned char>(buffer[1]) |
                                 (static_cast<unsigned char>(buffer[0]) << 8));
 
-    std::cout << "database page size: " << page_size << std::endl;
+    if (page_size == 0x0001) // for sqlite >= v3.7.1
+      std::cout << "database page size: " << 65536 << std::endl;
+    else
+      std::cout << "database page size: " << page_size << std::endl;
+
+    database_file.seekg(100);
+    // NOTE: for now assuming schema_table always fits in one page, else would
+    // have to travese interior table
+    database_file.seekg(3, std::ios::cur);
+    database_file.read(buffer, 2);
+
+    unsigned short cell_count = (static_cast<unsigned char>(buffer[1]) |
+                                 (static_cast<unsigned char>(buffer[0]) << 8));
+    std::cout << "number of tables: " << cell_count << std::endl;
   }
 
   return 0;

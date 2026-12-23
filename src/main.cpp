@@ -1,6 +1,7 @@
+#include <algorithm>
 #include <fstream>
 #include <iostream>
-#include <map>
+#include <iterator>
 #include <variant>
 #include <vector>
 
@@ -31,6 +32,7 @@ void initMetaData() {
     MetaData::cell_count = readByte<std::uint16_t>();
 }
 
+// BUG: ints in sqlite are signed so varint should be signed as well
 std::uint64_t getVarint() {
     std::uint64_t varint{0};
     for (int i = 0; i < 9; ++i) {
@@ -131,6 +133,14 @@ auto readTable(const auto root_page) {
     }
 }
 
+std::uint16_t numOfRows(const auto root_page){
+    auto page_start = MetaData::page_size * (root_page - 1);
+    if (root_page == 1)
+        page_start = 100;
+    db_file.seekg(page_start + 3);
+    return readByte<std::uint16_t>();
+}
+
 int main(int argc, char *argv[]) {
     // Flush after every std::cout / std::cerr
     std::cout << std::unitbuf;
@@ -152,6 +162,9 @@ int main(int argc, char *argv[]) {
         return 1;
     }
 
+    // NOTE: Later make it a class maybe;
+    auto schema_table = readTable(1);
+
     initMetaData();
 
     if (command == ".dbinfo") {
@@ -163,9 +176,8 @@ int main(int argc, char *argv[]) {
 
         std::cout << "number of tables: " << MetaData::cell_count << std::endl;
     } else if (command == ".tables") {
-        auto data = readTable(1);
         std::vector<std::string> table_names;
-        for (const auto &row : data) {
+        for (const auto &row : schema_table) {
             table_names.push_back(std::get<std::string>(row[2]));
         }
         std::sort(table_names.begin(), table_names.end());
@@ -175,6 +187,22 @@ int main(int argc, char *argv[]) {
             std::cout << table << '\t';
         }
         std::cout << std::endl;
+    } else{
+        std::string table_name = command.substr(command.rfind(' ') + 1, command.size() - 1);
+        int root_page {0};
+        bool exists {false};
+        for(const auto &row : schema_table){
+            if(std::get<std::string>(row[2]) == table_name){
+                root_page = std::get<std::uint64_t>(row[3]);
+                exists = true;
+                break;
+            }
+        }
+        if(exists){
+            std::cout << numOfRows(root_page) << std::endl;
+        }else{
+            std::cout << "Table " << table_name << " dosen't exist." << std::endl;
+        }
     }
     return 0;
 }

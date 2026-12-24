@@ -118,7 +118,10 @@ auto readTableLeaf(const auto page_start, bool first_page) {
     return rows;
 }
 
-auto readTable(const auto root_page) {
+// all ints in sqlite is signed but root page is set internally so it wont ever
+// be -ve in a correct db, and max page count fits in u32
+auto readTable(const std::uint32_t root_page) {
+    // FIX: find exact max size of page_start
     auto page_start = MetaData::page_size * (root_page - 1);
     bool first_page{false};
     if (root_page == 1) {
@@ -133,7 +136,7 @@ auto readTable(const auto root_page) {
     }
 }
 
-std::uint16_t numOfRows(const auto root_page){
+std::uint16_t numOfRows(const std::uint32_t root_page) {
     auto page_start = MetaData::page_size * (root_page - 1);
     if (root_page == 1)
         page_start = 100;
@@ -187,21 +190,23 @@ int main(int argc, char *argv[]) {
             std::cout << table << '\t';
         }
         std::cout << std::endl;
-    } else{
-        std::string table_name = command.substr(command.rfind(' ') + 1, command.size() - 1);
-        int root_page {0};
-        bool exists {false};
-        for(const auto &row : schema_table){
-            if(std::get<std::string>(row[2]) == table_name){
+    } else {
+        std::string table_name =
+            command.substr(command.rfind(' ') + 1, command.size() - 1);
+        int root_page{0};
+        bool exists{false};
+        for (const auto &row : schema_table) {
+            if (std::get<std::string>(row[2]) == table_name) {
                 root_page = std::get<std::uint64_t>(row[3]);
                 exists = true;
                 break;
             }
         }
-        if(exists){
+        if (exists) {
             std::cout << numOfRows(root_page) << std::endl;
-        }else{
-            std::cout << "Table " << table_name << " dosen't exist." << std::endl;
+        } else {
+            std::cout << "Table " << table_name << " dosen't exist."
+                      << std::endl;
         }
     }
     return 0;

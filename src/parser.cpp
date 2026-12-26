@@ -2,64 +2,61 @@
 #include "../headers/error.hpp"
 #include <exception>
 
-auto Parser::parse() -> std::expected<std::variant<SelectStmt>, int> {
-    try{
-        return statement();
-    } catch (...){
+auto parse(std::vector<Token> &tokens)
+    -> std::expected<std::variant<SelectStmt>, int> {
+    try {
+        Parser p(tokens);
+        Token t = p.advance();
+        switch (t.type) {
+        case SELECT: {
+            SelectParser sp(p);
+            return sp.select();
+        }
+        default: {
+            Error::parserError("Unexpected keyword " + t.lexeme + " at start.");
+            throw std::exception();
+        }
+        }
+    } catch (...) {
         return std::unexpected(1);
     }
 }
 
-auto Parser::statement() -> std::variant<SelectStmt> {
-    Token t = advance();
-    std::variant<SelectStmt> stmt;
-    // clang-format off
-    switch (t.type) {
-    case SELECT: stmt = Select(); break;
-    default: {
-        Error::parserError("Unexpected keyword " + t.lexeme + " at start."); 
-        throw std::exception();
-    } 
-    }
-    // clang-format on
-    return stmt;
-}
-
-SelectStmt Parser::Select() {
+SelectStmt SelectParser::select() {
     SelectStmt s;
     s.columns = columnList();
-    if (!match({FROM})) {
-        Error::parserError("Expected 'FROM' got " + peek().lexeme);
+    if (!p.match({FROM})) {
+        Error::parserError("Expected 'FROM' got " + p.peek().lexeme);
         throw std::exception();
     }
-    s.table_name = table();
-    while (match({SEMICOLON})) {
+    s.table_name = p.table();
+    while (p.match({SEMICOLON})) {
     }
     return s;
 }
 
-std::vector<std::string> Parser::columnList() {
+std::string SelectParser::column() {
+    if (!p.match({IDENTIFIER, STAR})) {
+        Error::parserError("Expected column name got " + p.peek().lexeme +
+                           " after " + p.previous().lexeme);
+        throw std::exception();
+    }
+    return p.previous().lexeme;
+}
+
+std::vector<std::string> SelectParser::columnList() {
     std::vector<std::string> columns;
     columns.push_back(column());
-    while (match({COMMA})) {
+    while (p.match({COMMA})) {
         columns.push_back(column());
     }
     return columns;
 }
 
-std::string Parser::column() {
-    if (!match({IDENTIFIER, STAR})) {
-        Error::parserError("Expected column name got " + peek().lexeme + " after " +
-                           previous().lexeme);
-        throw std::exception();
-    }
-    return previous().lexeme;
-}
-
 std::string Parser::table() {
-    if (!match({IDENTIFIER})){
-        Error::parserError("Expected table name got " + peek().lexeme + "after " + 
-                           previous().lexeme);
+    if (!match({IDENTIFIER})) {
+        Error::parserError("Expected table name got " + peek().lexeme +
+                           "after " + previous().lexeme);
         throw std::exception();
     }
     return previous().lexeme;
@@ -83,12 +80,12 @@ bool Parser::check(TokenType type) {
 
 Token Parser::advance() {
     if (!isAtEnd())
-        ++current;
+        ++m_current;
     return previous();
 }
 
-bool Parser::isAtEnd() { return current >= tokens.size(); }
+bool Parser::isAtEnd() { return m_current >= m_tokens.size(); }
 
-Token Parser::peek() { return tokens.at(current); }
+Token Parser::peek() { return m_tokens.at(m_current); }
 
-Token Parser::previous() { return tokens.at(current - 1); }
+Token Parser::previous() { return m_tokens.at(m_current - 1); }

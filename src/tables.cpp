@@ -54,13 +54,13 @@ auto readTableLeaf(const auto page_start, bool first_page) {
             // clang-format off
             switch(byte){
                 case 0: column_type.push_back(std::make_pair(SerialType::ZERO, 0));     break;
-                case 1: column_type.push_back(std::make_pair(SerialType::BIGINT, 1));   break;
-                case 2: column_type.push_back(std::make_pair(SerialType::BIGINT, 2));   break;
-                case 3: column_type.push_back(std::make_pair(SerialType::BIGINT, 3));   break;
-                case 4: column_type.push_back(std::make_pair(SerialType::BIGINT, 4));   break;
-                case 5: column_type.push_back(std::make_pair(SerialType::BIGINT, 6));   break;
-                case 6: column_type.push_back(std::make_pair(SerialType::BIGINT, 8));   break;
-                case 7: column_type.push_back(std::make_pair(SerialType::FLOAT, 8));    break;
+                case 1: column_type.push_back(std::make_pair(SerialType::INTEGER, 1));   break;
+                case 2: column_type.push_back(std::make_pair(SerialType::INTEGER, 2));   break;
+                case 3: column_type.push_back(std::make_pair(SerialType::INTEGER, 3));   break;
+                case 4: column_type.push_back(std::make_pair(SerialType::INTEGER, 4));   break;
+                case 5: column_type.push_back(std::make_pair(SerialType::INTEGER, 6));   break;
+                case 6: column_type.push_back(std::make_pair(SerialType::INTEGER, 8));   break;
+                case 7: column_type.push_back(std::make_pair(SerialType::REAL, 8));    break;
                 case 8: column_type.push_back(std::make_pair(SerialType::INT, 0));      break;
                 case 9: column_type.push_back(std::make_pair(SerialType::INT, 1));      break;
                 // case 10 and 11 not implemented
@@ -68,7 +68,7 @@ auto readTableLeaf(const auto page_start, bool first_page) {
                     if (byte >= 12 && byte % 2 == 0)
                         column_type.push_back(std::make_pair(SerialType::BLOB, (byte - 12) / 2));
                     else if (byte >= 13 && byte % 2 != 0)
-                        column_type.push_back(std::make_pair(SerialType::STRING, (byte - 13) / 2));
+                        column_type.push_back(std::make_pair(SerialType::TEXT, (byte - 13) / 2));
                 }
             }
             // clang-format on
@@ -79,11 +79,11 @@ auto readTableLeaf(const auto page_start, bool first_page) {
             switch(type){
                 case SerialType::ZERO: rows[i].push_back("NULL"); break;
                 // if dosen't work then, enum for each int type and readByte()
-                case SerialType::BIGINT: rows[i].push_back(getVarint()); break;
+                case SerialType::INTEGER: rows[i].push_back(getVarint()); break;
                 // TODO: read from wiki and implement
-                case SerialType::FLOAT: break;
+                case SerialType::REAL: break;
                 case SerialType::INT: rows[i].push_back(size);
-                case SerialType::STRING: {
+                case SerialType::TEXT: {
                     std::string x;
                     x.resize(size);
                     g_db_file.read(x.data(), size);

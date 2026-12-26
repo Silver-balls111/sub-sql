@@ -71,7 +71,7 @@ void Scanner::scanToken() {
             break;
         }
         auto msg = std::format("Unexpected character '{}'", c);
-        Error::printError(current - 1, msg);
+        Error::lexError(current - 1, msg);
         break;
     }
     }

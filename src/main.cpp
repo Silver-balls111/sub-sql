@@ -1,147 +1,17 @@
+#include "../headers/globals.hpp"
+#include "../headers/helpers.hpp"
+#include "../headers/tables.hpp"
 #include <algorithm>
 #include <fstream>
 #include <iostream>
-#include <iterator>
-#include <variant>
 #include <vector>
 
-std::ifstream db_file;
-enum class SerialType : std::uint8_t { ZERO, BIGINT, FLOAT, INT, STRING, BLOB };
-
-namespace MetaData {
-std::uint16_t page_size;
-std::uint16_t cell_count;
-} // namespace MetaData
-
-template <typename T> T readByte() {
-    // resize and not reserve because if reserve then after read internal size()
-    // of buffer will still be 0 and the for loop won't run
-    std::vector<char> buffer(sizeof(T));
-    db_file.read(buffer.data(), sizeof(T));
-    T value{};
-    for (std::uint8_t byte : buffer)
-        value = value << 8 | byte;
-    return value;
-}
-
 void initMetaData() {
-    db_file.seekg(16);
+    g_db_file.seekg(16);
     MetaData::page_size = readByte<std::uint16_t>();
     // HACK: for current implementation only, else parse the schema_table
-    db_file.seekg(103);
+    g_db_file.seekg(103);
     MetaData::cell_count = readByte<std::uint16_t>();
-}
-
-// BUG: ints in sqlite are signed so varint should be signed as well
-std::uint64_t getVarint() {
-    std::uint64_t varint{0};
-    for (int i = 0; i < 9; ++i) {
-        std::uint8_t byte = db_file.get();
-        if (i == 8) {
-            varint = varint << 8 | byte;
-            break;
-        }
-        char flag = byte >> 7;
-        byte &= 0x7F;
-        // HACK: first bit of byte is 0 so shift by 7 works
-        varint = varint << 7 | byte;
-        if (flag == 0)
-            break;
-    }
-    return varint;
-}
-
-auto readTableLeaf(const auto page_start, bool first_page) {
-    db_file.seekg(page_start + 3);
-    std::uint16_t cell_count = readByte<std::uint16_t>();
-    std::vector<std::vector<std::variant<int, std::uint64_t, std::string>>>
-        rows;
-    rows.resize(cell_count);
-    for (int i = 0; i < cell_count; ++i) {
-        db_file.seekg((page_start + 8) + (2 * i));
-        std::uint16_t offset = readByte<std::uint16_t>();
-        first_page ? db_file.seekg(offset) : db_file.seekg(page_start + offset);
-        std::uint64_t payload_size{getVarint()};
-        std::uint64_t row_id{getVarint()};
-        std::uint64_t payload_header_size{getVarint()};
-
-        auto column_start = db_file.tellg();
-        std::vector<std::pair<SerialType, std::uint32_t>> column_type;
-        for (auto j{column_start};
-             j < column_start +
-                     static_cast<std::streamoff>(payload_header_size - 1);) {
-            auto byte{getVarint()};
-            j = db_file.tellg();
-            // clang-format off
-            switch(byte){
-                case 0: column_type.push_back(std::make_pair(SerialType::ZERO, 0));     break;
-                case 1: column_type.push_back(std::make_pair(SerialType::BIGINT, 1));   break;
-                case 2: column_type.push_back(std::make_pair(SerialType::BIGINT, 2));   break;
-                case 3: column_type.push_back(std::make_pair(SerialType::BIGINT, 3));   break;
-                case 4: column_type.push_back(std::make_pair(SerialType::BIGINT, 4));   break;
-                case 5: column_type.push_back(std::make_pair(SerialType::BIGINT, 6));   break;
-                case 6: column_type.push_back(std::make_pair(SerialType::BIGINT, 8));   break;
-                case 7: column_type.push_back(std::make_pair(SerialType::FLOAT, 8));    break;
-                case 8: column_type.push_back(std::make_pair(SerialType::INT, 0));      break;
-                case 9: column_type.push_back(std::make_pair(SerialType::INT, 1));      break;
-                // case 10 and 11 not implemented
-                default: {
-                    if (byte >= 12 && byte % 2 == 0)
-                        column_type.push_back(std::make_pair(SerialType::BLOB, (byte - 12) / 2));
-                    else if (byte >= 13 && byte % 2 != 0)
-                        column_type.push_back(std::make_pair(SerialType::STRING, (byte - 13) / 2));
-                }
-            }
-            // clang-format on
-        }
-
-        for (const auto &[type, size] : column_type) {
-            // clang-format off
-            switch(type){
-                case SerialType::ZERO: rows[i].push_back("NULL"); break;
-                // if dosen't work then, enum for each int type and readByte()
-                case SerialType::BIGINT: rows[i].push_back(getVarint()); break;
-                // TODO: read from wiki and implement
-                case SerialType::FLOAT: break;
-                case SerialType::INT: rows[i].push_back(size);
-                case SerialType::STRING: {
-                    std::string x;
-                    x.resize(size);
-                    db_file.read(x.data(), size);
-                    rows[i].push_back(x);
-                }
-                case SerialType::BLOB: break;
-            }
-            // clang-format on
-        }
-    }
-    return rows;
-}
-
-// all ints in sqlite is signed but root page is set internally so it wont ever
-// be -ve in a correct db, and max page count fits in u32
-auto readTable(const std::uint32_t root_page) {
-    // FIX: find exact max size of page_start
-    auto page_start = MetaData::page_size * (root_page - 1);
-    bool first_page{false};
-    if (root_page == 1) {
-        page_start = 100;
-        first_page = true;
-    }
-    db_file.seekg(page_start);
-    std::uint8_t btree_page_type = db_file.get();
-    switch (btree_page_type) {
-    case 0x0d:
-        return readTableLeaf(page_start, first_page);
-    }
-}
-
-std::uint16_t numOfRows(const std::uint32_t root_page) {
-    auto page_start = MetaData::page_size * (root_page - 1);
-    if (root_page == 1)
-        page_start = 100;
-    db_file.seekg(page_start + 3);
-    return readByte<std::uint16_t>();
 }
 
 int main(int argc, char *argv[]) {
@@ -159,8 +29,8 @@ int main(int argc, char *argv[]) {
     std::string database_file_path = argv[1];
     std::string command = argv[2];
 
-    db_file.open(database_file_path, std::ios::binary);
-    if (!db_file) {
+    g_db_file.open(database_file_path, std::ios::binary);
+    if (!g_db_file) {
         std::cerr << "Failed to open the database file" << std::endl;
         return 1;
     }

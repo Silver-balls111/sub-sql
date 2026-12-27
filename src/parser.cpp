@@ -1,4 +1,6 @@
 #include "../headers/parser.hpp"
+#include "../headers/CREATE.hpp"
+#include "../headers/SELECT.hpp"
 #include "../headers/error.hpp"
 #include <exception>
 
@@ -24,59 +26,6 @@ auto parse(std::vector<Token> &tokens)
     } catch (...) {
         return std::unexpected(1);
     }
-}
-
-SelectStmt SelectParser::select() {
-    SelectStmt s;
-    s.columns = columnList();
-    p.match({FROM}, "Expected 'FROM' got " + p.peek().lexeme);
-    s.table_name = p.table();
-    while (p.match({SEMICOLON})) {
-    }
-    return s;
-}
-
-std::string SelectParser::column() {
-    p.match({IDENTIFIER, STAR}, "Expected column name got " + p.peek().lexeme +
-                                    " after " + p.previous().lexeme);
-    return p.previous().lexeme;
-}
-
-std::vector<std::string> SelectParser::columnList() {
-    std::vector<std::string> columns;
-    columns.push_back(column());
-    while (p.match({COMMA})) {
-        columns.push_back(column());
-    }
-    return columns;
-}
-
-CreateStmt CreateParser::create() {
-    CreateStmt c;
-    p.match({TABLE}, "Expected 'TABLE' got " + p.peek().lexeme);
-    c.table_name = p.table();
-    p.match({LEFT_PARAN}, "Expected '(' got " + p.peek().lexeme);
-    c.columns.push_back(columnName());
-    c.types.push_back(columnType());
-    while (p.match({COMMA})) {
-        c.columns.push_back(columnName());
-        c.types.push_back(columnType());
-    }
-    p.match({RIGHT_PARAN}, "Expected ')' got " + p.peek().lexeme);
-    return c;
-}
-
-std::string CreateParser::columnName() {
-    p.match({IDENTIFIER}, "Expected column name got " + p.peek().lexeme +
-                              " after " + p.previous().lexeme);
-    return p.previous().lexeme;
-}
-
-TokenType CreateParser::columnType() {
-    p.match({INT, REAL, TEXT, BLOB}, "Expected type name got " +
-                                         p.peek().lexeme + " after " +
-                                         p.previous().lexeme);
-    return p.previous().type;
 }
 
 std::string Parser::table() {

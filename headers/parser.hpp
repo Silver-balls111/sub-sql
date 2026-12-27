@@ -28,26 +28,4 @@ class Parser {
 auto parse(std::vector<Token> &tokens)
     -> std::expected<std::variant<SelectStmt, CreateStmt>, int>;
 
-class SelectParser {
-  public:
-    SelectParser(Parser &p) : p(p) {}
-    SelectStmt select();
 
-  private:
-    std::vector<std::string> columnList();
-    std::string column();
-
-    Parser &p;
-};
-
-class CreateParser {
-  public:
-    CreateParser(Parser &p) : p(p) {}
-    CreateStmt create();
-
-  private:
-    std::string columnName();
-    TokenType columnType();
-
-    Parser &p;
-};

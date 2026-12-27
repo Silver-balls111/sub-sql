@@ -13,18 +13,20 @@ class Parser {
 
     std::string table();
 
+    bool match(std::initializer_list<TokenType> types, const std::string &msg);
     bool match(std::initializer_list<TokenType> types);
     bool isAtEnd();
     bool check(TokenType type);
     Token peek();
     Token previous();
 
-private:
+  private:
     std::vector<Token> m_tokens;
     int m_current{0};
 };
 
-auto parse(std::vector<Token>& tokens) -> std::expected<std::variant<SelectStmt>, int>;
+auto parse(std::vector<Token> &tokens)
+    -> std::expected<std::variant<SelectStmt, CreateStmt>, int>;
 
 class SelectParser {
   public:
@@ -38,3 +40,14 @@ class SelectParser {
     Parser &p;
 };
 
+class CreateParser {
+  public:
+    CreateParser(Parser &p) : p(p) {}
+    CreateStmt create();
+
+  private:
+    std::string columnName();
+    TokenType columnType();
+
+    Parser &p;
+};

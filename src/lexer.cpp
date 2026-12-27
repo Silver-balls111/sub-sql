@@ -4,9 +4,18 @@
 #include <format>
 
 std::unordered_map<std::string, TokenType> Scanner::keywords = {
+    {"int", INT},
+    {"real", REAL},
+    {"text", TEXT},
+    {"blob", BLOB},
+    {"null", EMPTY},
+
     {"select", SELECT},
     {"count", COUNT},
     {"from", FROM},
+
+    {"create", CREATE},
+    {"table", TABLE},
 };
 
 bool Scanner::isAtEnd() { return current >= source.length(); }

@@ -3,7 +3,7 @@
 #include <exception>
 
 auto parse(std::vector<Token> &tokens)
-    -> std::expected<std::variant<SelectStmt>, int> {
+    -> std::expected<std::variant<SelectStmt, CreateStmt>, int> {
     try {
         Parser p(tokens);
         Token t = p.advance();
@@ -11,6 +11,10 @@ auto parse(std::vector<Token> &tokens)
         case SELECT: {
             SelectParser sp(p);
             return sp.select();
+        }
+        case CREATE: {
+            CreateParser cp(p);
+            return cp.create();
         }
         default: {
             Error::parserError("Unexpected keyword " + t.lexeme + " at start.");
@@ -25,10 +29,7 @@ auto parse(std::vector<Token> &tokens)
 SelectStmt SelectParser::select() {
     SelectStmt s;
     s.columns = columnList();
-    if (!p.match({FROM})) {
-        Error::parserError("Expected 'FROM' got " + p.peek().lexeme);
-        throw std::exception();
-    }
+    p.match({FROM}, "Expected 'FROM' got " + p.peek().lexeme);
     s.table_name = p.table();
     while (p.match({SEMICOLON})) {
     }
@@ -36,11 +37,8 @@ SelectStmt SelectParser::select() {
 }
 
 std::string SelectParser::column() {
-    if (!p.match({IDENTIFIER, STAR})) {
-        Error::parserError("Expected column name got " + p.peek().lexeme +
-                           " after " + p.previous().lexeme);
-        throw std::exception();
-    }
+    p.match({IDENTIFIER, STAR}, "Expected column name got " + p.peek().lexeme +
+                                    " after " + p.previous().lexeme);
     return p.previous().lexeme;
 }
 
@@ -53,12 +51,37 @@ std::vector<std::string> SelectParser::columnList() {
     return columns;
 }
 
-std::string Parser::table() {
-    if (!match({IDENTIFIER})) {
-        Error::parserError("Expected table name got " + peek().lexeme +
-                           "after " + previous().lexeme);
-        throw std::exception();
+CreateStmt CreateParser::create() {
+    CreateStmt c;
+    p.match({TABLE}, "Expected 'TABLE' got " + p.peek().lexeme);
+    c.table_name = p.table();
+    p.match({LEFT_PARAN}, "Expected '(' got " + p.peek().lexeme);
+    c.columns.push_back(columnName());
+    c.types.push_back(columnType());
+    while (p.match({COMMA})) {
+        c.columns.push_back(columnName());
+        c.types.push_back(columnType());
     }
+    p.match({RIGHT_PARAN}, "Expected ')' got " + p.peek().lexeme);
+    return c;
+}
+
+std::string CreateParser::columnName() {
+    p.match({IDENTIFIER}, "Expected column name got " + p.peek().lexeme +
+                              " after " + p.previous().lexeme);
+    return p.previous().lexeme;
+}
+
+TokenType CreateParser::columnType() {
+    p.match({INT, REAL, TEXT, BLOB}, "Expected type name got " +
+                                         p.peek().lexeme + " after " +
+                                         p.previous().lexeme);
+    return p.previous().type;
+}
+
+std::string Parser::table() {
+    match({IDENTIFIER}, "Expected table name got " + peek().lexeme + " after " +
+                            previous().lexeme);
     return previous().lexeme;
 }
 
@@ -70,6 +93,14 @@ bool Parser::match(std::initializer_list<TokenType> types) {
         }
     }
     return false;
+}
+
+bool Parser::match(std::initializer_list<TokenType> types,
+                   const std::string &msg) {
+    if (match(types))
+        return true;
+    Error::parserError(msg);
+    throw std::exception();
 }
 
 bool Parser::check(TokenType type) {

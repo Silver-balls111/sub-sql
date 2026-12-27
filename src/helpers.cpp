@@ -1,17 +1,8 @@
 #include "../headers/helpers.hpp"
 #include "../headers/globals.hpp"
+#include <iostream>
+#include <numeric>
 #include <vector>
-
-template <typename T> T readByte() {
-    // resize and not reserve because if reserve then after read internal size()
-    // of buffer will still be 0 and the for loop won't run
-    std::vector<char> buffer(sizeof(T));
-    g_db_file.read(buffer.data(), sizeof(T));
-    T value{};
-    for (std::uint8_t byte : buffer)
-        value = value << 8 | byte;
-    return value;
-}
 
 // BUG: ints in sqlite are signed so varint should be signed as well
 std::uint64_t getVarint() {
@@ -30,4 +21,25 @@ std::uint64_t getVarint() {
             break;
     }
     return varint;
+}
+
+inline void printVariant(const cell_t &cell) {
+    std::visit([](const auto &val) { std::cout << val; }, cell);
+}
+
+void printTable(const table_data_t &data,
+                const std::vector<std::uint16_t> &idxs) {
+    for (const auto &row : data) {
+        for(const auto& idx: idxs) {
+            printVariant(row[idx]);
+            std::cout << " | ";
+        }
+        std::cout << std::endl;
+    }
+}
+
+void printTable(const table_data_t& data){
+    std::vector<std::uint16_t> idxs(data[0].size());
+    std::iota(idxs.begin(), idxs.end(), 0);
+    printTable(data, idxs);
 }

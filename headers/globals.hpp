@@ -5,9 +5,10 @@
 #include <vector>
 
 extern std::ifstream g_db_file;
-using table_data =
-    std::vector<std::vector<std::variant<int, std::uint64_t, std::string>>>;
-using parser_result = std::variant<SelectStmt, CreateStmt, bool>;
+
+using cell_t = std::variant<int, std::uint64_t, std::string>;
+using table_data_t = std::vector<std::vector<cell_t>>;
+using parser_result_t = std::variant<SelectStmt, CreateStmt, bool>;
 
 enum class SerialType : std::uint8_t { ZERO, INTEGER, REAL, INT, TEXT, BLOB };
 

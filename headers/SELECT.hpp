@@ -16,4 +16,4 @@ class SelectParser {
     Parser &p;
 };
 
-void execSelect(SelectStmt select);
+void execSelect(SelectStmt select, const table_data_t &schema_table);

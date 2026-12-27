@@ -1,5 +1,9 @@
 #include "../headers/globals.hpp"
+#include "../headers/SELECT.hpp"
+#include "../headers/error.hpp"
 #include "../headers/helpers.hpp"
+#include "../headers/lexer.hpp"
+#include "../headers/parser.hpp"
 #include "../headers/tables.hpp"
 #include <algorithm>
 #include <fstream>
@@ -61,23 +65,37 @@ int main(int argc, char *argv[]) {
         }
         std::cout << std::endl;
     } else {
-        std::string table_name =
-            command.substr(command.rfind(' ') + 1, command.size() - 1);
-        int root_page{0};
-        bool exists{false};
-        for (const auto &row : schema_table) {
-            if (std::get<std::string>(row[2]) == table_name) {
-                root_page = std::get<std::uint64_t>(row[3]);
-                exists = true;
-                break;
-            }
-        }
-        if (exists) {
-            std::cout << numOfRows(root_page) << std::endl;
-        } else {
-            std::cout << "Table " << table_name << " dosen't exist."
-                      << std::endl;
+        auto tokens = lex(command);
+        if (Error::had_error)
+            return 1;
+        auto stmt = parse(tokens);
+        if (Error::had_error)
+            return 1;
+        // NOTE: using idx is easier but error prone so maybe change later
+        switch (stmt.index()) {
+        case 0:
+            execSelect(std::get<SelectStmt>(stmt), schema_table);
+            break;
         }
     }
+    // else {
+    // std::string table_name =
+    //     command.substr(command.rfind(' ') + 1, command.size() - 1);
+    // int root_page{0};
+    // bool exists{false};
+    // for (const auto &row : schema_table) {
+    //     if (std::get<std::string>(row[2]) == table_name) {
+    //         root_page = std::get<std::uint64_t>(row[3]);
+    //         exists = true;
+    //         break;
+    //     }
+    // }
+    // if (exists) {
+    //     std::cout << numOfRows(root_page) << std::endl;
+    // } else {
+    //     std::cout << "Table " << table_name << " dosen't exist."
+    //               << std::endl;
+    // }
+    // }
     return 0;
 }

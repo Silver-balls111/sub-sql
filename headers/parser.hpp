@@ -22,4 +22,4 @@ class Parser {
     int m_current{0};
 };
 
-parser_result parse(std::vector<Token> &tokens);
+parser_result_t parse(std::vector<Token> &tokens);

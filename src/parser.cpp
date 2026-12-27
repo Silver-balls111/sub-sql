@@ -4,7 +4,7 @@
 #include "../headers/error.hpp"
 #include <exception>
 
-parser_result parse(std::vector<Token> &tokens){
+parser_result_t parse(std::vector<Token> &tokens){
     try {
         Parser p(tokens);
         Token t = p.advance();

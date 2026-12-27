@@ -5,6 +5,7 @@
 
 std::unordered_map<std::string, TokenType> Scanner::keywords = {
     {"int", INT},
+    {"integer", INT}, // to pass test
     {"real", REAL},
     {"text", TEXT},
     {"blob", BLOB},

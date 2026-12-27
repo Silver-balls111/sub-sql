@@ -4,8 +4,7 @@
 #include "../headers/error.hpp"
 #include <exception>
 
-auto parse(std::vector<Token> &tokens)
-    -> std::variant<SelectStmt, CreateStmt, bool> {
+parser_result parse(std::vector<Token> &tokens){
     try {
         Parser p(tokens);
         Token t = p.advance();

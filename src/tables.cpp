@@ -12,8 +12,7 @@ std::uint16_t numOfRows(const std::uint32_t root_page) {
 
 //TODO: all ints in sqlite is signed but root page is set internally so it wont ever
 // be -ve in a correct db, and max page count fits in u32
-auto readTable(const std::uint32_t root_page)
-    -> std::vector<std::vector<std::variant<int, std::uint64_t, std::string>>> {
+table_data readTable(const std::uint32_t root_page){
     // FIX: should be signed as well
     std::uint32_t page_start = MetaData::page_size * (root_page - 1);
     bool first_page{false};
@@ -29,7 +28,7 @@ auto readTable(const std::uint32_t root_page)
     }
 }
 
-auto readTableLeaf(const auto page_start, bool first_page) {
+table_data readTableLeaf(const auto page_start, bool first_page) {
     g_db_file.seekg(page_start + 3);
     std::uint16_t cell_count = readByte<std::uint16_t>();
     std::vector<std::vector<std::variant<int, std::uint64_t, std::string>>>

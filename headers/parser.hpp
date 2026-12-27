@@ -1,8 +1,6 @@
 #pragma once
-#include "../headers/ast.hpp"
-#include "../headers/token.hpp"
+#include "globals.hpp"
 #include <initializer_list>
-#include <variant>
 #include <vector>
 
 class Parser {
@@ -24,5 +22,4 @@ class Parser {
     int m_current{0};
 };
 
-auto parse(std::vector<Token> &tokens)
-    -> std::variant<SelectStmt, CreateStmt, bool>;
+parser_result parse(std::vector<Token> &tokens);

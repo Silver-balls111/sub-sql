@@ -7,7 +7,7 @@
 
 class Scanner {
   public:
-    Scanner(std::string source) : source(source) {}
+    Scanner(const std::string& source) : source(source) {}
     std::vector<Token> scanTokens();
 
   private:
@@ -18,9 +18,11 @@ class Scanner {
     char peek();
     void identifier();
 
-    std::string source;
+    const std::string& source;
     std::vector<Token> tokens;
     static std::unordered_map<std::string, TokenType> keywords;
-    int start {0};
-    int current {0};
+    int start{0};
+    int current{0};
 };
+
+std::vector<Token> lex(const std::string &source);

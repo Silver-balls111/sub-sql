@@ -1,7 +1,6 @@
 #pragma once
 #include "../headers/ast.hpp"
 #include "../headers/token.hpp"
-#include <expected>
 #include <initializer_list>
 #include <variant>
 #include <vector>
@@ -26,6 +25,4 @@ class Parser {
 };
 
 auto parse(std::vector<Token> &tokens)
-    -> std::expected<std::variant<SelectStmt, CreateStmt>, int>;
-
-
+    -> std::variant<SelectStmt, CreateStmt, bool>;

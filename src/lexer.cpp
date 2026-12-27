@@ -18,6 +18,11 @@ std::unordered_map<std::string, TokenType> Scanner::keywords = {
     {"table", TABLE},
 };
 
+std::vector<Token> lex(const std::string &source){
+    Scanner s(source);
+    return s.scanTokens();
+}
+
 bool Scanner::isAtEnd() { return current >= source.length(); }
 
 char Scanner::advance() { return source.at(current++); }

@@ -5,7 +5,7 @@
 #include <exception>
 
 auto parse(std::vector<Token> &tokens)
-    -> std::expected<std::variant<SelectStmt, CreateStmt>, int> {
+    -> std::variant<SelectStmt, CreateStmt, bool> {
     try {
         Parser p(tokens);
         Token t = p.advance();
@@ -24,7 +24,7 @@ auto parse(std::vector<Token> &tokens)
         }
         }
     } catch (...) {
-        return std::unexpected(1);
+        return true;
     }
 }
 

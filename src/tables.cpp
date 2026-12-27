@@ -10,12 +10,12 @@ std::uint16_t numOfRows(const std::uint32_t root_page) {
     return readByte<std::uint16_t>();
 }
 
-// all ints in sqlite is signed but root page is set internally so it wont ever
+//TODO: all ints in sqlite is signed but root page is set internally so it wont ever
 // be -ve in a correct db, and max page count fits in u32
 auto readTable(const std::uint32_t root_page)
     -> std::vector<std::vector<std::variant<int, std::uint64_t, std::string>>> {
-    // FIX: find exact max size of page_start
-    auto page_start = MetaData::page_size * (root_page - 1);
+    // FIX: should be signed as well
+    std::uint32_t page_start = MetaData::page_size * (root_page - 1);
     bool first_page{false};
     if (root_page == 1) {
         page_start = 100;
@@ -25,7 +25,7 @@ auto readTable(const std::uint32_t root_page)
     std::uint8_t btree_page_type = g_db_file.get();
     switch (btree_page_type) {
     case 0x0d:
-        return readTableLeaf(page_start, first_page);
+        return std::move(readTableLeaf(page_start, first_page));
     }
 }
 
@@ -94,5 +94,5 @@ auto readTableLeaf(const auto page_start, bool first_page) {
             // clang-format on
         }
     }
-    return rows;
+    return std::move(rows);
 }

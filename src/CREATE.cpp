@@ -22,7 +22,7 @@ std::string CreateParser::columnName() {
 }
 
 TokenType CreateParser::columnType() {
-    p.match({INT, REAL, TEXT, BLOB}, "Expected type name got " +
+    p.match({INT_T, REAL_T, TEXT_T, BLOB_T}, "Expected type name got " +
                                          p.peek().lexeme + " after " +
                                          p.previous().lexeme);
     return p.previous().type;

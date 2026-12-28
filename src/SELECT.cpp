@@ -6,7 +6,6 @@
 #include "../headers/lexer.hpp"
 #include "../headers/parser.hpp"
 #include <cstdint>
-#include <print>
 
 SelectStmt SelectParser::select() {
     SelectStmt s;

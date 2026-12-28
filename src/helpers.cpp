@@ -30,9 +30,11 @@ inline void printVariant(const cell_t &cell) {
 void printTable(const table_data_t &data,
                 const std::vector<std::uint16_t> &idxs) {
     for (const auto &row : data) {
-        for(const auto& idx: idxs) {
-            printVariant(row[idx]);
-            std::cout << " | ";
+        for(size_t i=0; i<idxs.size(); ++i){
+            printVariant(row[idxs[i]]);
+            if(i != idxs.size() - 1)
+                std::cout << "|";
+                // std::cout << " | ";
         }
         std::cout << std::endl;
     }

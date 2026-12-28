@@ -11,12 +11,16 @@ class Scanner {
     std::vector<Token> scanTokens();
 
   private:
+    bool isNum(char c);
     bool isAtEnd();
     void scanToken();
     char advance();
     void addToken(TokenType type, bool nocase);
     char peek();
+    bool match(char expected);
     void identifier();
+    void number();
+    void text();
 
     const std::string& source;
     std::vector<Token> tokens;

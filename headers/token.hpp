@@ -4,17 +4,24 @@
 
 enum TokenType{
     // Single-character tokens
-    LEFT_PARAN, RIGHT_PARAN, STAR, SEMICOLON,
-    COMMA,
+    LEFT_PARAN, RIGHT_PARAN, STAR, SEMICOLON, COMMA,
+
+    // Relational operators
+    EQUAL, NOT, NOT_EQUAL, GREATER, GREATER_EQUAL, LESS, LESS_EQUAL,
+
+    AND, OR,
 
     // data types
-    INT, REAL, TEXT, BLOB, EMPTY, //(no null in enum so)
+    INT_T, REAL_T, TEXT_T, BLOB_T, EMPTY_T, //(no null in enum so)
+
+    // data
+    INT, REAL, TEXT, BLOB,
 
     // Literals
     IDENTIFIER,
 
     // Keywords
-    SELECT, COUNT, FROM, 
+    SELECT, COUNT, FROM, WHERE,
     CREATE, TABLE,
 };
 

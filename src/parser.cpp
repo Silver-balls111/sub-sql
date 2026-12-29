@@ -4,7 +4,7 @@
 #include "../headers/error.hpp"
 #include <exception>
 
-parser_result_t parse(std::vector<Token> &tokens){
+parser_result_t parse(std::vector<Token> &tokens) {
     try {
         Parser p(tokens);
         Token t = p.advance();
@@ -27,9 +27,13 @@ parser_result_t parse(std::vector<Token> &tokens){
     }
 }
 
-std::string Parser::table() {
-    match({IDENTIFIER}, "Expected table name got " + peek().lexeme + " after " +
-                            previous().lexeme);
+std::string Parser::tableName() {
+    match({IDENTIFIER}, "table name");
+    return previous().lexeme;
+}
+
+std::string Parser::columnName() {
+    match({IDENTIFIER}, "column name");
     return previous().lexeme;
 }
 
@@ -44,10 +48,11 @@ bool Parser::match(std::initializer_list<TokenType> types) {
 }
 
 bool Parser::match(std::initializer_list<TokenType> types,
-                   const std::string &msg) {
+                   const std::string &expected) {
     if (match(types))
         return true;
-    Error::parserError(msg);
+    Error::parserError("Expected " + expected + " got " + peek().lexeme +
+                       " after " + previous().lexeme);
     throw std::exception();
 }
 

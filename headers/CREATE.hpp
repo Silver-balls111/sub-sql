@@ -8,7 +8,6 @@ class CreateParser {
     CreateStmt create();
 
   private:
-    std::string columnName();
     TokenType columnType();
 
     Parser &p;

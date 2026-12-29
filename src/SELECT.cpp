@@ -1,25 +1,30 @@
 #include "../headers/SELECT.hpp"
+#include "../headers/WHERE.hpp"
 #include "../headers/ast.hpp"
-#include "../headers/helpers.hpp"
 #include "../headers/error.hpp"
-#include "../headers/tables.hpp"
+#include "../headers/helpers.hpp"
 #include "../headers/lexer.hpp"
 #include "../headers/parser.hpp"
+#include "../headers/tables.hpp"
 #include <cstdint>
 
 SelectStmt SelectParser::select() {
     SelectStmt s;
     s.columns = columnList();
     p.match({FROM}, "Expected 'FROM' got " + p.peek().lexeme);
-    s.table_name = p.table();
+    s.table_name = p.tableName();
+    s.where = {};
+    if (p.match({WHERE})) {
+        WhereParser wp(p);
+        s.where = wp.where();
+    }
     while (p.match({SEMICOLON})) {
     }
     return s;
 }
 
 std::string SelectParser::column() {
-    p.match({IDENTIFIER, STAR}, "Expected column name got " + p.peek().lexeme +
-                                    " after " + p.previous().lexeme);
+    p.match({IDENTIFIER, STAR}, "column name");
     return p.previous().lexeme;
 }
 

@@ -8,7 +8,8 @@ class Parser {
     Parser(std::vector<Token> tokens) : m_tokens(tokens) {}
     Token advance();
 
-    std::string table();
+    std::string tableName();
+    std::string columnName();
 
     bool match(std::initializer_list<TokenType> types, const std::string &msg);
     bool match(std::initializer_list<TokenType> types);
